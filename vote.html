@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Candidate Voting</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; justify-content: center; padding: 40px; }
+  .container { background: #1e293b; padding: 24px; border-radius: 16px; width: 100%; max-width: 480px; }
+  h1 { text-align: center; margin: 0 0 20px; font-size: 1.5rem; }
+  .candidate {
+    background: #334155; border-radius: 12px; padding: 16px; margin-bottom: 12px;
+    transition: all 0.3s;
+  }
+  .candidate.winner { border: 2px solid #3b82f6; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .name { font-weight: 600; font-size: 1.1rem; }
+  .count { color: #94a3b8; font-size: 0.9rem; }
+  button {
+    padding: 8px 14px; border: none; border-radius: 8px; background: #3b82f6; 
+    color: white; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { background: #475569; cursor: not-allowed; }
+  button:hover:not(:disabled) { background: #2563eb; }
+  .progress-bg { height: 6px; background: #0f172a; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #22c55e; width: 0%; transition: width 0.4s ease; }
+  .total { text-align: center; margin-top: 16px; color: #94a3b8; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Vote for a Proposal</h1>
+  <div id="candidatesList"></div>
+  <div class="total" id="totalVotes">Total votes: 0</div>
+</div>
+
+<script>
+// Logic: candidates start with 0 votes
+const candidates = [
+  { id: 'a', name: 'Proposal A', votes: 0 },
+  { id: 'b', name: 'Proposal B', votes: 0 },
+  { id: 'c', name: 'Proposal C', votes: 0 },
+  { id: 'd', name: 'Proposal D', votes: 0 }
+];
+
+// Track which candidates this user already voted for
+const votedCandidates = new Set();
+
+const listEl = document.getElementById('candidatesList');
+const totalEl = document.getElementById('totalVotes');
+
+function render() {
+  // Sort by votes desc so winner is always at top
+  candidates.sort((a, b) => b.votes - a.votes);
+  
+  const total = candidates.reduce((sum, c) => sum + c.votes, 0);
+  totalEl.textContent = `Total votes: ${total}`;
+
+  listEl.innerHTML = '';
+  candidates.forEach((c, idx) => {
+    const percent = total > 0 ? (c.votes / total) * 100 : 0;
+    const hasVoted = votedCandidates.has(c.id);
+    
+    const div = document.createElement('div');
+    div.className = 'candidate' + (idx === 0 && c.votes > 0 ? ' winner' : '');
+    div.innerHTML = `
+      <div class="top-row">
+        <div>
+          <div class="name">${c.name}</div>
+          <div class="count">${c.votes} vote${c.votes !== 1 ? 's' : ''}</div>
+        </div>
+        <button onclick="vote('${c.id}')" ${hasVoted ? 'disabled' : ''}>
+          ${hasVoted ? 'Voted ✓' : 'Vote'}
+        </button>
+      </div>
+      <div class="progress-bg">
+        <div class="progress-fill" style="width: ${percent}%"></div>
+      </div>
+    `;
+    listEl.appendChild(div);
+  });
+}
+
+// Clicking vote increments counter
+function vote(id) {
+  if (votedCandidates.has(id)) return;
+  
+  const candidate = candidates.find(c =>
